@@ -10,3 +10,7 @@ aws s3 ls --profile IadmAdmin-General
 
 # to see all configured profiles
 aws configure list-profiles
+
+# To use cli in a more secure way, you should login using a profile
+# a link will be open automatically then your credentials will be shared and can be used until your session expires.
+aws login --profile IAMadmin-general-mfa
