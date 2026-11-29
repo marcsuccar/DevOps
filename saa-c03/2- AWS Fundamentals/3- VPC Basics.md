@@ -54,6 +54,7 @@ Example:
 - A subnet belongs to exactly one VPC.
 - A subnet uses a smaller, non-overlapping IP range from the VPC's CIDR blocks.
 - AWS reserves 5 IPv4 addresses in every subnet, so they cannot be assigned to resources.
+<img width="789" height="420" alt="image" src="https://github.com/user-attachments/assets/835dc6c5-d1d8-4c10-8679-4bc57a46b63c" />
 
 ---
 
