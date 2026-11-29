@@ -43,7 +43,7 @@ all connected by high-speed, redundant networking.
 These services operate across multiple regions, offering resilience at a global level. Data is replicated across regions, allowing the service to remain operational even if a region fails.
 Examples:
 IAM
-Route 
+Route 53
 
 2. Regionally Resilient Services
 Regionally resilient services operate within a single region, with their data replicated across multiple availability zones. If an AZ fails, the service remains operational within the region, but a full region failure would result in a service outage.
