@@ -1,16 +1,71 @@
-# to see version
+# AWS CLI
+
+The AWS Command Line Interface (AWS CLI) lets you manage AWS services from a terminal.
+
+## Installation and verification
+
+```bash
+# Display the installed AWS CLI version
 aws --version
+```
 
-# to configure a profile 
-# This is not secure, because you can find in ~/.aws all config and credentials
+## Authentication
+
+Prefer the AWS CLI sign-in flow or AWS IAM Identity Center for interactive use. Avoid storing long-term access keys in a shell history or source-controlled files.
+
+### Sign in to a profile
+
+```bash
+aws login --profile IAMadmin-general-mfa
+```
+
+This opens a browser for authentication. The resulting credentials are temporary and expire after the session.
+
+### Configure a named profile with credentials
+
+```bash
 aws configure --profile IadmAdmin-General
+```
 
-# list all s3 buckets
-aws s3 ls --profile IadmAdmin-General
+This stores profile settings and credentials under `~/.aws`. Because credentials are stored locally, restrict access to the AWS credentials directory and never share or commit its contents.
 
-# to see all configured profiles
+## Profile management
+
+```bash
+# List configured profiles
 aws configure list-profiles
 
-# To use cli in a more secure way, you should login using a profile
-# a link will be open automatically then your credentials will be shared and can be used until your session expires.
-aws login --profile IAMadmin-general-mfa
+# Show the configuration and credential source used for a profile
+aws configure list --profile IadmAdmin-General
+
+# Set the default profile for the current shell
+export AWS_PROFILE=IadmAdmin-General
+```
+
+Add `--profile <name>` to a command to use a specific profile:
+
+```bash
+aws s3 ls --profile IadmAdmin-General
+```
+
+## Common commands
+
+```bash
+# List S3 buckets
+aws s3 ls
+
+# Print the caller's account and IAM identity
+aws sts get-caller-identity
+
+# Display help for a command
+aws s3 help
+aws ec2 describe-instances help
+```
+
+## Security best practices
+
+- Prefer AWS IAM Identity Center, IAM role credentials, or temporary credentials over static access keys.
+- Use IAM roles for AWS services, CI/CD systems, and applications running on AWS.
+- Grant the minimum permissions required and use separate profiles for separate environments.
+- Rotate or deactivate access keys regularly and remove them when they are no longer needed.
+- Do not add credentials, `~/.aws/credentials`, or session tokens to Git repositories.
