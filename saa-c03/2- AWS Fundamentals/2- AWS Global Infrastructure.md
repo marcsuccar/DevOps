@@ -54,3 +54,7 @@ RDS (Relational Database Service)
 These services are confined to a single availability zone. If the AZ fails, the service will go down. Some hardware failures can be tolerated, but generally, AZ-resilient services are more vulnerable to outages.
 Examples:
 Services that aren’t replicated across AZs, such as a specific EC2 instance deployed in one AZ.
+
+
+<img width="1364" height="542" alt="image" src="https://github.com/user-attachments/assets/3d6d6b92-abe2-4635-8e7f-8cda8ade29ce" />
+
