@@ -18,5 +18,9 @@ also we can create new account within an organization directly
 
 with organization you don't need to have IAM Users in each account, instead IAM Roles can be used to allow IAM Users to access other accounts
 and there is also Identity center which can be used to manage identities across organizations
+we can create an account to handle only logins
+we can use also identity federations, because large enterprises have their own existing identity systems
+
+
 
 
