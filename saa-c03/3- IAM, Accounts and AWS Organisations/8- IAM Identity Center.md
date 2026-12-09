@@ -342,6 +342,16 @@ Use IAM Identity Center when an organization wants to:
 - Provide SSO access to business applications.
 - Delegate identity administration without giving everyone access to the AWS Organizations management account.
 
+| Scenario | Best fit |
+|---|---|
+| Centralized SSO across 20 AWS accounts | **AWS IAM Identity Center** |
+| Employees use corporate Active Directory (AD) credentials | **IAM Identity Center + AD integration** |
+| Synchronize users from Microsoft Entra ID | **IAM Identity Center + SCIM** |
+| Centralize permissions across multiple AWS accounts | **IAM Identity Center + Permission Sets** |
+| A custom application needs temporary AWS credentials using SAML | **SAML Federation + AWS STS (`AssumeRoleWithSAML`)** |
+| Federate a web application using OIDC | **OIDC Federation** |
+
+
 **Main idea to remember:**
 
 AWS IAM Identity Center is a centralized identity and access management service. It connects your identity source to AWS accounts and applications, uses Permission Sets to define access permissions, and provides employees with a single portal to access their authorized resources.
