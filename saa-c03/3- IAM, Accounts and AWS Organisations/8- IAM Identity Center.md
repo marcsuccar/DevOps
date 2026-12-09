@@ -1,308 +1,359 @@
-# SAML 2.0 Identity Federation in AWS
+# AWS IAM Identity Center
 
-## 1. What is Identity Federation?
+## 1. What is AWS IAM Identity Center?
 
-Identity Federation is the process of allowing users to access AWS resources using identities managed by an external Identity Provider (IdP), instead of creating and managing individual IAM users in AWS.
+AWS IAM Identity Center (formerly AWS Single Sign-On / AWS SSO) is a service that simplifies the configuration and management of **Single Sign-On (SSO)** and centralized access permissions across multiple AWS accounts and business applications.
 
-It is particularly useful for organizations that already have an identity management system, such as:
-- Microsoft Active Directory.
-- Active Directory Federation Services (AD FS).
+It allows organizations to manage user identities centrally and provide employees with access to:
+- Multiple AWS accounts within an AWS Organization.
+- AWS-managed applications.
+- Third-party business applications.
+- Custom applications supporting SAML 2.0 or OIDC, depending on the application and instance capabilities.
+
+Instead of creating IAM users in every AWS account, organizations can manage identities centrally and assign permissions across accounts.
+
+### Main benefits
+
+- **Centralized identity management:** Manage users and groups from a single location.
+- **Single Sign-On (SSO):** Users authenticate once and access multiple authorized AWS accounts and applications.
+- **Centralized permissions management:** Control what users can do across multiple AWS accounts.
+- **Simplified administration:** Avoid manually creating and managing IAM users in every account.
+- **External identity integration:** Integrate existing corporate identity providers and Active Directory.
+- **Scalability:** Easily manage access for large organizations with multiple AWS accounts.
+
+**Remember:** IAM Identity Center simplifies identity management and SSO across AWS accounts and business applications.
+
+---
+
+## 2. Flexible Identity Sources
+
+IAM Identity Center allows organizations to choose where their users and groups are managed.
+
+There are three main identity source options.
+
+### A. IAM Identity Center Directory (Built-in Identity Store)
+
+This is the default identity source when enabling IAM Identity Center for the first time.
+
+- Create and manage users directly within IAM Identity Center.
+- Create groups and assign users to groups.
+- Manage user access to AWS accounts and applications.
+- No external identity provider is required.
+
+**Use case:** An organization does not have an existing corporate identity provider and wants to manage identities directly in AWS.
+
+### B. Active Directory (AD)
+
+IAM Identity Center can integrate with an existing Microsoft Active Directory environment.
+
+Two main options are available:
+
+**1. AWS Managed Microsoft AD**
+
+- AWS provides and manages the Microsoft Active Directory infrastructure.
+- IAM Identity Center can connect to AWS Managed Microsoft AD.
+- It can also use users from trusted Active Directory domains.
+- Trust relationships can connect AWS Managed Microsoft AD to an existing on-premises AD environment.
+
+**2. AD Connector**
+
+- A directory gateway that redirects authentication requests to an existing on-premises Active Directory.
+- It does not store user credentials or replicate the entire directory.
+- Allows IAM Identity Center to use an existing corporate AD without migrating users to AWS.
+
+**Use case:** An organization already uses Microsoft Active Directory and wants employees to access AWS using their existing corporate credentials.
+
+### C. External Identity Provider (IdP)
+
+IAM Identity Center can integrate with an external identity provider that supports SAML 2.0.
+
+Examples:
 - Microsoft Entra ID (Azure AD).
 - Okta.
-- Other enterprise identity providers supporting SAML 2.0.
+- Other enterprise SAML 2.0 identity providers.
 
-**Main objective:** Allow users to authenticate using their existing corporate credentials and access AWS resources without having separate AWS IAM user credentials.
+The external IdP is responsible for authenticating users, while IAM Identity Center manages access to AWS accounts and applications.
 
-## 2. What is SAML 2.0?
+**Use case:** An organization already manages identities using an external enterprise identity provider and wants to integrate it with AWS.
 
-SAML stands for **Security Assertion Markup Language**.
+### Identity Source Comparison
 
-SAML 2.0 is an open, XML-based standard used to exchange authentication and authorization-related information between an Identity Provider (IdP) and a Service Provider (SP).
-
-In AWS:
-- **Identity Provider (IdP):** The external system responsible for authenticating users.
-- **Service Provider (SP):** AWS, which provides access to AWS resources.
-- **SAML Assertion:** An XML-based document containing information about the authenticated user and the attributes required for federation.
-
-### Why use SAML 2.0 with AWS?
-
-SAML 2.0 is commonly used in enterprise environments where organizations already have an identity provider.
-
-For example:
-
-An employee authenticates using their corporate Active Directory credentials. Once authenticated, the employee can access AWS using an IAM role without having an individual IAM user.
-
-### Important characteristics
-
-- SAML 2.0 is an open standard.
-- It supports Single Sign-On (SSO).
-- It allows external identities to access AWS through federation.
-- It avoids the need to create individual IAM users for federated employees.
-- It relies on trust between the IdP and AWS.
-- It uses temporary AWS security credentials rather than permanent IAM user access keys.
-
-**Important:** SAML is generally used for enterprise identity federation. Social identity providers such as Facebook and Google can also participate in federation through other mechanisms, such as OpenID Connect (OIDC) or Amazon Cognito. Google Workspace can also act as a SAML IdP.
-
-## 3. How does AWS establish trust with an external IdP?
-
-AWS and the external IdP must be configured to trust each other.
-
-This is commonly described as a two-way trust relationship.
-
-There are two configuration steps:
-
-### Step 1: Register AWS in the external IdP
-
-- Configure AWS as a Service Provider (SP) inside the organization's IdP.
-- Provide the AWS SAML metadata document to the IdP.
-- Configure the IdP to recognize AWS as an application/service that users can access.
-
-### Step 2: Register the external IdP in AWS IAM
-
-- Create a SAML Identity Provider in AWS IAM.
-- Upload the IdP's SAML metadata XML document.
-- AWS uses the metadata, including the IdP's signing certificate, to validate SAML responses.
-
-### Step 3: Create IAM roles
-
-- Create one or more IAM roles for federated users.
-- Configure the trust policy to allow the external SAML IdP to assume the role.
-- Attach permissions policies to define what AWS resources and actions users can access.
-
-The IdP maps users or groups to the appropriate IAM roles.
-
-For example:
-
-| Corporate group | AWS IAM role |
+| Identity Source | Description |
 |---|---|
-| Developers | DeveloperRole |
-| Administrators | AdministratorRole |
-| Operations | OperationsRole |
-| Read-only users | ReadOnlyRole |
+| Identity Center Directory | Users and groups managed directly in AWS. |
+| AWS Managed Microsoft AD | AWS-managed Microsoft Active Directory. |
+| AD Connector | Connects IAM Identity Center to an existing on-premises AD. |
+| External IdP | Integrates an external identity provider using SAML 2.0. |
 
-This allows organizations to manage user authentication centrally while AWS IAM controls access to AWS resources.
+**Important:** An IAM Identity Center organization instance supports only ONE identity source at a time.
 
-## 4. SAML 2.0 Federation – Programmatic Access
+---
 
-This approach allows applications, scripts, or clients to obtain temporary AWS credentials and interact with AWS services through AWS APIs or the CLI.
+## 3. AWS Organizations Integration
+
+IAM Identity Center is particularly useful in organizations managing multiple AWS accounts.
+
+It provides centralized access management across all member accounts within an AWS Organization.
+
+### Organization Instance
+
+An organization instance is the recommended deployment model.
+
+Important characteristics:
+
+- Created from the AWS Organizations management account.
+- Requires AWS Organizations.
+- Provides centralized access management across multiple AWS accounts.
+- Supports assigning users and groups to AWS accounts.
+- Supports centralized permission management using Permission Sets.
+- Supports SSO for business applications.
+- Can be managed by a delegated administrator in a member account.
+
+### Delegated Administration
+
+By default, the IAM Identity Center organization instance is created in the AWS Organizations management account.
+
+However, organizations can delegate IAM Identity Center administration to another member account.
+
+Benefits:
+- Reduces the number of administrators requiring access to the management account.
+- Separates identity administration from general organization management.
+- Allows delegated administrators to manage users' access to AWS accounts and applications.
+
+**Important exam point:** Delegated administration does not move the IAM Identity Center instance. The instance remains in the management account, but administration is delegated to a member account.
+
+### Account Instance
+
+IAM Identity Center also supports account instances.
+
+An account instance:
+- Is associated with a single AWS account.
+- Can be created in a standalone AWS account or an AWS Organizations member account.
+- Supports application assignments.
+- Does NOT support centralized multi-account AWS access management.
+
+**Remember:** Use an organization instance for centralized SSO and permissions management across multiple AWS accounts.
+
+---
+
+## 4. Permission Sets
+
+Permission Sets are one of the most important IAM Identity Center concepts.
+
+A Permission Set defines the permissions that a user or group receives when accessing an AWS account through IAM Identity Center.
+
+Instead of manually creating IAM users and policies in every account, administrators define Permission Sets centrally.
+
+When a Permission Set is assigned to a user or group for an AWS account, IAM Identity Center provisions the corresponding IAM role in that account.
+
+### Examples
+
+| Permission Set | Purpose |
+|---|---|
+| AdministratorAccess | Full administrative access. |
+| ReadOnlyAccess | Read-only access to AWS resources. |
+| DeveloperAccess | Permissions required by developers. |
+| BillingAccess | Access to billing-related resources. |
+
+### How does it work?
+
+1. Create a Permission Set in IAM Identity Center.
+2. Select an AWS account.
+3. Assign the Permission Set to a user or group.
+4. IAM Identity Center provisions the corresponding IAM role in the target account.
+5. The user accesses the account through the AWS access portal.
+6. The user receives temporary credentials associated with the assigned permissions.
+
+**Important:** Permission Sets are not IAM policies attached directly to users. They define the permissions used to provision IAM roles in AWS accounts.
+
+---
+
+## 5. SCIM – System for Cross-domain Identity Management
+
+SCIM is an open standard protocol used to automatically provision and synchronize users and groups between an external Identity Provider and IAM Identity Center.
+
+It eliminates the need to manually create users and groups in IAM Identity Center when an organization already manages identities in an external IdP.
+
+### Why use SCIM?
+
+Imagine an organization using Microsoft Entra ID to manage employee identities.
+
+When a new employee joins:
+- The administrator creates the employee in Microsoft Entra ID.
+- SCIM automatically provisions the user in IAM Identity Center.
+- The user's group memberships can also be synchronized.
+- Administrators can assign access through IAM Identity Center.
+
+When an employee leaves:
+- The IdP can send a deprovisioning update.
+- IAM Identity Center can synchronize the change.
+- The user's access can be revoked.
+
+### How does SCIM work?
+
+1. Configure an external IdP in IAM Identity Center using SAML 2.0.
+2. Enable automatic provisioning (SCIM).
+3. Generate a SCIM access token in IAM Identity Center.
+4. Configure the external IdP with the SCIM endpoint and token.
+5. The IdP automatically synchronizes supported user and group information with IAM Identity Center.
+
+### Important exam facts
+
+- SCIM stands for System for Cross-domain Identity Management.
+- SCIM automates user and group provisioning.
+- SCIM reduces manual identity administration.
+- SCIM is commonly used alongside SAML 2.0.
+- SAML 2.0 handles authentication federation.
+- SCIM handles identity provisioning and synchronization.
+
+**Remember the difference:**
+
+- SAML 2.0 = Authentication / SSO.
+- SCIM = User and group provisioning / synchronization.
+
+---
+
+## 6. AWS Account SSO – How does it work?
+
+IAM Identity Center provides an AWS access portal where employees can view and access the AWS accounts and applications assigned to them.
 
 ### Authentication and authorization flow
 
-1. The user attempts to access an application that requires AWS access.
-2. The application redirects the user to the external Identity Provider (IdP).
-3. The IdP authenticates the user using corporate credentials.
-4. The IdP identifies which AWS IAM roles the authenticated user is authorized to assume.
-5. The IdP generates a signed SAML assertion containing the user's identity and relevant attributes, including the permitted role information.
-6. The application receives the SAML assertion.
-7. The application sends the assertion to AWS Security Token Service (STS).
-8. The application calls the STS API operation:
+1. The user opens the AWS access portal.
+2. The user authenticates using the configured identity source.
+3. IAM Identity Center identifies the user and their group memberships.
+4. IAM Identity Center checks the assigned AWS accounts and Permission Sets.
+5. The user selects an authorized AWS account.
+6. IAM Identity Center provisions and uses the corresponding IAM role in that account.
+7. The user receives temporary credentials.
+8. The user accesses the AWS Management Console or uses programmatic access through the AWS CLI.
 
-   `AssumeRoleWithSAML`
-
-9. AWS STS validates the SAML assertion and the IAM role's trust policy.
-10. AWS STS returns temporary security credentials to the application.
-
-### Temporary credentials
-
-AWS STS returns three important values:
-
-- Access Key ID
-- Secret Access Key
-- Session Token
-
-The application uses these temporary credentials to access AWS resources according to the permissions attached to the assumed IAM role.
-
-### Important exam concept
-
-The application does not need permanent IAM user credentials.
-
-It obtains temporary credentials through AWS STS using the SAML assertion.
-
-### Programmatic access flow
+### Architecture
 
 ```text
-          User
-           |
-           v
-    Application
-           |
-           v
-   External IdP
-           |
-     Authenticate
-           |
-           v
-    SAML Assertion
-           |
-           v
-      AWS STS
-           |
-   AssumeRoleWithSAML
-           |
-           v
-      IAM Role
-           |
-           v
- Temporary Credentials
-           |
-           v
-   AWS Resources
- (S3, EC2, DynamoDB...)
+          Employee
+              |
+              v
+      AWS Access Portal
+              |
+              v
+     IAM Identity Center
+              |
+       Authentication
+              |
+              v
+       Identity Source
+       (AD / External IdP /
+        Built-in Directory)
+              |
+              v
+       User / Group
+              |
+              v
+       Permission Set
+              |
+              v
+       AWS Organizations
+              |
+       +------+------+
+       |             |
+       v             v
+   AWS Account A  AWS Account B
+       |             |
+       v             v
+   IAM Role       IAM Role
+       |             |
+       v             v
+   AWS Resources  AWS Resources
 ```
 
-## 5. SAML 2.0 Federation – AWS Management Console SSO
+---
 
-This approach allows users to sign in to the AWS Management Console using their existing corporate credentials.
+## 7. SSO for Business Applications
 
-The authentication process is similar to programmatic federation, but the final steps are different.
+IAM Identity Center is not limited to AWS account access.
 
-### Authentication flow
+It also provides SSO access to business applications.
 
-1. The user accesses the organization's corporate portal.
-2. The user selects the AWS application.
-3. The external IdP authenticates the user.
-4. The IdP identifies the IAM roles the user is authorized to assume.
-5. The IdP generates a signed SAML assertion.
-6. The user's browser receives the SAML assertion.
-7. The browser sends the assertion to the AWS SAML sign-in endpoint.
-8. The AWS sign-in endpoint processes the assertion and calls AWS STS using `AssumeRoleWithSAML`.
-9. AWS STS validates the assertion and returns temporary credentials.
-10. The AWS sign-in endpoint uses these credentials to generate a console sign-in URL.
-11. The browser is redirected to the AWS Management Console.
+Examples include:
+- Salesforce.
+- Microsoft 365.
+- Custom enterprise applications.
+- Other applications supporting SAML 2.0 or compatible integration methods.
 
-The user is now authenticated and can access AWS resources according to the permissions associated with the assumed IAM role.
+### How does it work?
 
-### Console SSO flow
+1. An administrator configures the business application in IAM Identity Center.
+2. The application is integrated with IAM Identity Center.
+3. Users or groups are assigned access to the application.
+4. Users authenticate through the AWS access portal.
+5. They can launch the assigned business applications without authenticating separately, subject to the application's SSO configuration.
 
-```text
-          User
-           |
-           v
-   Corporate Portal
-           |
-           v
-    External IdP
-           |
-     Authenticate
-           |
-           v
-    SAML Assertion
-           |
-           v
-  Browser redirects
-           |
-           v
- AWS SAML Sign-in Endpoint
-           |
-           v
-      AWS STS
-           |
-   AssumeRoleWithSAML
-           |
-           v
-      IAM Role
-           |
-           v
- Temporary Credentials
-           |
-           v
- Generate Console Sign-in URL
-           |
-           v
-   AWS Management Console
-```
+**Remember:** IAM Identity Center provides centralized SSO for both AWS accounts and business applications.
 
-**Important distinction:**
+---
 
-For Console SSO, the browser sends the SAML assertion to the AWS sign-in endpoint. The endpoint handles the STS operation and generates the console sign-in URL.
+## 8. IAM Identity Center vs. Traditional SAML Federation
 
-The user does not manually call `AssumeRoleWithSAML` from their application in this flow.
+Both approaches support external identities, but IAM Identity Center simplifies centralized identity and access management.
 
-## 6. Session Duration and Temporary Credentials
-
-When a federated user assumes an IAM role, AWS STS generates temporary security credentials.
-
-These credentials are valid for a limited period.
-
-Important facts:
-
-- The default IAM role session duration is 1 hour.
-- IAM role maximum session duration can be configured between 1 hour and 12 hours.
-- The SAML assertion can include a `SessionDuration` attribute to request a specific console session duration.
-- The actual session duration is subject to the role's maximum session duration and the relevant federation configuration.
-- Once credentials expire, the user must obtain a new session.
-
-**Remember:** SAML federation provides temporary access, not permanent AWS credentials.
-
-## 7. Important AWS Components
-
-| Component | Responsibility |
-|---|---|
-| External IdP | Authenticates corporate users. |
-| IAM SAML Identity Provider | Represents the external IdP in AWS IAM. |
-| IAM Role | Defines the permissions available to federated users. |
-| Trust Policy | Defines which external IdP can assume the role. |
-| Permissions Policy | Defines what AWS actions the assumed role can perform. |
-| SAML Assertion | Carries authenticated identity and federation attributes. |
-| AWS STS | Generates temporary AWS security credentials. |
-| AssumeRoleWithSAML | STS API operation used to exchange a SAML assertion for temporary credentials. |
-| AWS Sign-in Endpoint | Handles SAML-based Console SSO and generates a console sign-in URL. |
-
-## 8. SAML 2.0 vs. OIDC Federation
-
-Both SAML 2.0 and OpenID Connect (OIDC) allow external identities to access AWS without requiring individual IAM users.
-
-However, they are commonly used in different scenarios.
-
-| Feature | SAML 2.0 | OIDC |
+| Feature | Traditional SAML Federation | IAM Identity Center |
 |---|---|---|
-| Main use case | Enterprise SSO | Web and mobile application authentication |
-| Format | XML | JSON-based |
-| Token/assertion | SAML Assertion | ID Token (JWT) |
-| Common IdPs | AD FS, Microsoft Entra ID, Okta | Google, Amazon Cognito, other OIDC providers |
-| AWS STS operation | AssumeRoleWithSAML | AssumeRoleWithWebIdentity |
-| IAM user required | No | No |
+| Identity management | External IdP | Centralized identity management |
+| AWS account access | Federated IAM roles | Permission Sets and IAM roles |
+| Multi-account management | Requires additional configuration | Centralized |
+| SSO portal | Can be configured separately | Built-in AWS access portal |
+| User management | Primarily managed by external IdP | Built-in directory, AD, or external IdP |
+| User provisioning | Depends on IdP integration | Supports SCIM with external IdPs |
+| Application SSO | Possible | Centralized application assignments |
 
-**Important:** OIDC federation commonly uses JWT-based tokens, whereas SAML 2.0 uses XML-based assertions.
+**Main advantage:** IAM Identity Center provides a centralized solution for managing identities, permissions, and SSO across multiple AWS accounts and applications.
+
+---
 
 ## 9. Important SAA-C03 Exam Takeaways
 
-- Identity Federation allows external identities to access AWS resources.
-- SAML stands for Security Assertion Markup Language.
-- SAML 2.0 is commonly used for enterprise Single Sign-On.
-- AWS and the external IdP must establish a trust relationship.
-- Create a SAML Identity Provider in AWS IAM.
-- Create an IAM role and configure its trust policy to trust the SAML provider.
-- The IAM role's permissions policy determines what the federated user can do.
-- Users are mapped to one or more IAM roles through the IdP.
-- AWS STS generates temporary security credentials.
-- `AssumeRoleWithSAML` is the STS operation used for SAML federation.
-- Programmatic access returns temporary credentials to the application.
-- Console SSO uses the AWS sign-in endpoint to generate a console sign-in URL.
-- No individual IAM user is required for each federated employee.
-- IAM role sessions can last up to 12 hours, subject to configuration.
+- AWS IAM Identity Center was formerly known as AWS Single Sign-On (AWS SSO).
+- It simplifies centralized SSO and permissions management.
+- It supports access to multiple AWS accounts and business applications.
+- AWS Organizations is recommended but is not mandatory for all IAM Identity Center use cases.
+- An organization instance is created in the AWS Organizations management account.
+- Administration can be delegated to a member account.
+- An organization can have only one identity source configured at a time.
+- The built-in Identity Center directory can manage users and groups directly.
+- IAM Identity Center supports AWS Managed Microsoft AD and AD Connector integrations.
+- External identity providers can be integrated using SAML 2.0.
+- SCIM automatically synchronizes users and groups from supported external IdPs.
+- Permission Sets define the permissions assigned to users and groups.
+- Permission Sets are provisioned as IAM roles in the target AWS accounts.
+- The AWS access portal provides a central location for accessing authorized AWS accounts and applications.
+- Account instances do not support centralized multi-account AWS access management.
 
-## 10. When should you use SAML 2.0 Federation?
+## 10. When should you use IAM Identity Center?
 
-Use SAML 2.0 when an organization:
+Use IAM Identity Center when an organization wants to:
 
-- Already has an enterprise Identity Provider.
-- Wants employees to use existing corporate credentials to access AWS.
-- Needs centralized authentication and Single Sign-On.
-- Wants to avoid creating and managing individual IAM users.
-- Needs to map corporate groups to different AWS IAM roles.
-- Wants temporary credentials instead of long-term IAM user credentials.
+- Provide employees with SSO across multiple AWS accounts.
+- Centralize user and group management.
+- Integrate an existing corporate identity provider.
+- Avoid creating individual IAM users in every AWS account.
+- Centrally manage permissions using Permission Sets.
+- Automatically synchronize users and groups using SCIM.
+- Provide SSO access to business applications.
+- Delegate identity administration without giving everyone access to the AWS Organizations management account.
 
 **Main idea to remember:**
 
-SAML 2.0 handles the exchange of authentication information between the external IdP and AWS. IAM roles define AWS permissions, and AWS STS provides temporary credentials to access AWS resources.
+AWS IAM Identity Center is a centralized identity and access management service. It connects your identity source to AWS accounts and applications, uses Permission Sets to define access permissions, and provides employees with a single portal to access their authorized resources.
 
 ---
 
 ## Official AWS Documentation
 
-- [SAML 2.0 Federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_saml.html)
-- [Create a SAML Identity Provider in IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_saml.html)
-- [Create a Role for SAML 2.0 Federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_saml.html)
-- [Enable SAML Federation for AWS Management Console SSO](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_enable-console-saml.html)
-- [AWS STS AssumeRoleWithSAML API](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithSAML.html)
+- [What is AWS IAM Identity Center?](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html)
+- [Manage your Identity Source](https://docs.aws.amazon.com/singlesignon/latest/userguide/manage-your-identity-source.html)
+- [Organization and Account Instances](https://docs.aws.amazon.com/singlesignon/latest/userguide/identity-center-instances.html)
+- [Delegated Administration](https://docs.aws.amazon.com/singlesignon/latest/userguide/delegated-admin.html)
+- [Permission Sets](https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html)
+- [Automatic Provisioning (SCIM)](https://docs.aws.amazon.com/singlesignon/latest/userguide/provision-automatically.html)
+- [AWS Organizations Integration](https://docs.aws.amazon.com/singlesignon/latest/userguide/identity-center-and-orgs.html)
