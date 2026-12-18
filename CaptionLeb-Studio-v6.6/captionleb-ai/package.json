@@ -1,0 +1,25 @@
+{
+  "name": "captionleb-ai-subtitle-studio",
+  "version": "6.0.0",
+  "private": true,
+  "description": "CaptionLeb subtitle editor with server-side AI transcription and lossless soft-subtitle export",
+  "scripts": {
+    "start": "node backend/platform.js",
+    "dev": "node --watch backend/platform.js",
+    "test": "node --test",
+    "admin": "node backend/store.js",
+    "backup": "node backend/store.js backup",
+    "local": "node backend/server.js"
+  },
+  "dependencies": {
+    "cookie": "^2.0.2",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "google-auth-library": "^11.4.1",
+    "helmet": "^8.0.0",
+    "multer": "^2.5.0",
+    "openai": "^7.74.1",
+    "stripe": "^23.3.0"
+  }
+}

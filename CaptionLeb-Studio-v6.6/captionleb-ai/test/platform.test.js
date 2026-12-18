@@ -1,0 +1,133 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {execFileSync}=require('node:child_process');
+const env=process.env;
+env.DATA_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'studio-test-'));
+env.PUBLIC_ORIGIN='http://127.0.0.1:3919';
+env.STRIPE_SECRET_KEY='sk_test_fake';env.STRIPE_WEBHOOK_SECRET='whsec_mock';
+env.INVITE_CODE='';
+env.OPENAI_API_KEY='mock';env.NODE_ENV='test';
+const http=require('node:http');
+const origin=env.PUBLIC_ORIGIN;
+test('customer isolation, quotas, checkout events, backups and processing',async t=>{
+ const mock=http.createServer(async(req,res)=>{
+  for await(const part of req){}
+  res.setHeader('content-type','application/json');res.end(JSON.stringify({text:'مرحبا Hello'}));
+ }).listen(0,'127.0.0.1');
+ await new Promise(r=>mock.once('listening',r));env.OPENAI_BASE_URL='http://127.0.0.1:'+mock.address().port;
+ const app=require('../backend/platform'),store=require('../backend/store'),jobs=require('../backend/jobs');
+ const service=app.listen(0,'127.0.0.1');await new Promise(r=>service.once('listening',r));
+ t.after(()=>{service.close();mock.close();fs.rmSync(env.DATA_DIR,{force:true,recursive:true})});
+ const base='http://127.0.0.1:'+service.address().port;
+ async function call(url,body,cookie='',status=200){
+  const res=await fetch(base+url,{method:body?'POST':'GET',headers:{origin,cookie,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const text=await res.text();
+  assert.equal(res.status,status,url+' '+text.slice(0,200));
+  return url.startsWith('/auth/')?res.headers.get('set-cookie')?.split(';')[0]:text.startsWith('{')?JSON.parse(text):text;
+ }
+ const login={email:'a@example.org',password:'only for test 1234'};
+ const a=await call('/auth/register',login);
+ const b=await call('/auth/register',{...login,email:'b@example.org'});
+ const admin=store.addUser('owner@example.org',await store.password(login.password),null,1);
+ const owner=await call('/auth/login',{...login,email:'owner@example.org'});
+ const uid=(await call('/api/me',null,a)).id;
+ await call('/api/me',null,'',401);await call('/api/admin',null,a,403);
+ assert.equal((await fetch(base+'/api/items',{method:'POST',headers:{cookie:a}})).status,403);
+ await call('/api/admin',{action:'promo',target:'WELCOME',minutes:4,uses:1,days:2},owner);
+ await call('/api/redeem',{code:'welcome'},a);await call('/api/redeem',{code:'welcome'},a,400);
+ await call('/api/redeem',{code:'welcome'},b,400);
+ await call('/api/admin',{action:'credits',target:uid,amount:-3},owner);
+ assert.equal((await call('/api/me',null,a)).bonus,1);
+ const project=await call('/api/items',{name:'My video',kind:'project',data:{settings:{},captions:[]}},a);
+ await call('/api/items/'+project.id,null,b,404);
+ const saved=await call('/api/items/'+project.id,null,a);
+ const duplicateProject={kind:'project',name:'  MY  VIDEO ',data:saved.data};
+ await call('/api/items',duplicateProject,a,409);
+ await call('/api/items',duplicateProject,b);
+ const edit={...duplicateProject,id:project.id,name:saved.name,revision:saved.revision,data:{settings:{format:'mp4'},captions:[{start:0,end:1,text:'Updated'}]}};
+ await call('/api/items',edit,b,404);
+ const updated=await call('/api/items',edit,a);
+ assert.equal(updated.id,project.id);
+ assert.notEqual(updated.revision,saved.revision);
+ await call('/api/items',edit,a,409);
+ assert.equal((await call('/api/items/'+project.id,null,a)).data.captions[0].text,'Updated');
+ assert.equal((await call('/api/me',null,a)).items.length,1);
+ await call('/api/remove',{id:project.id},b);
+ assert.equal((await call('/api/items/'+project.id,null,a)).name,'My video');
+ const bytes=execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=s=128x72:d=2','-f','lavfi','-i','sine=duration=2','-c:v','libvpx-vp9','-c:a','libopus','-f','webm','-']);
+ // A seekable Matroska file includes the container duration.
+ const file=path.join(env.DATA_DIR,'source.webm');
+ execFileSync('ffmpeg',['-v','error','-i','pipe:0','-c','copy',file],{input:bytes});
+ const data=fs.readFileSync(file);
+ async function upload(){
+  const {id}=await call('/api/uploads',{size:data.length},a);
+  await call('/api/uploads/'+id,null,b,404);
+  const put=await fetch(base+'/api/uploads/'+id+'?offset=0',{method:'PUT',body:data,headers:{'Content-Type':'application/octet-stream',origin,cookie:a}});
+  assert.equal(put.status,200);return id;
+ }
+ // A saved source survives processing and stays private to its owner.
+ const original=await upload();
+ const state={version:5,captions:[{start:0,end:1,text:'Hello'}],settings:{speechLanguage:'ar',speechNotes:'Keep names',timing:'forced',font:'Georgia',quality:'high'}};
+ const projectPayload={name:'With source',kind:'project',data:state,videoName:'clip.webm',videoType:'video/webm',uploadId:original};
+ await call('/api/items',projectPayload,b,409);
+ const savedVideo=await call('/api/items',projectPayload,a);
+ const endpoint='/api/items/'+savedVideo.id;
+ assert.deepEqual((await call(endpoint,null,a)).data,state);
+ assert.equal((await fetch(base+endpoint+'/video',{headers:{cookie:b}})).status,404);
+ const partial=await fetch(base+endpoint+'/video',{headers:{cookie:a,range:'bytes=0-31'}});
+ assert.equal(partial.status,206);
+ assert.deepEqual(Buffer.from(await partial.arrayBuffer()),data.subarray(0,32));
+ await call(endpoint+'/upload',{},b,404);
+ const duplicate=await call('/api/items',{kind:'project',name:'With source 2',data:state,copyFrom:savedVideo.id},a);
+ await call('/api/remove',{id:savedVideo.id},a);
+ const videoCopy=await fetch(base+'/api/items/'+duplicate.id+'/video',{headers:{cookie:a}});
+ assert.deepEqual(Buffer.from(await videoCopy.arrayBuffer()),data);
+ await call('/api/remove',{id:duplicate.id},a);
+ assert.equal(fs.readdirSync(path.join(env.DATA_DIR,'projects')).length,0);
+ const uploadId=await upload();
+ const quote=await call('/api/quote',{uploadId},a);
+ assert.equal(quote.minutes,1);
+ const trans={uploadId,kind:'transcribe',confirmed:0};
+ await call('/api/queue',trans,a,400);
+ trans.confirmed=1;
+ const job=(await call('/api/queue',trans,a)).job;
+ await call('/api/queue',trans,a,400);
+ assert.equal((await call('/api/me',null,a)).minutes,2);
+ await call('/api/jobs/'+job,null,b,404);
+ await jobs.work();
+ const result=await call('/api/jobs/'+job,null,a);
+ assert.equal(result.result.captions[0].text,'مرحبا Hello');
+ assert.ok((await call('/api/admin',null,owner)).users.find(x=>x.id===uid).openai>0);
+ const key=jobs.enqueue(uid,'transcribe',null,{},3).job;
+ assert.throws(()=>jobs.enqueue(uid,'transcribe',null,{},1));
+ const j=store.one('SELECT * FROM jobs WHERE id=?',key);
+ jobs.finish(j,'Failed');jobs.finish(j,'Duplicate');
+ const after=await call('/api/me',null,a);
+ assert.equal(after.minutes,2);assert.equal(after.bonus,1);
+ const render=await call('/api/queue',{kind:'render',uploadId:await upload(),format:'mp4',captions:JSON.stringify(result.result.captions),confirmed:0},a);
+ await jobs.work();
+ const url='/api/file/'+render.job;
+ await call(url,null,b,404);
+ assert.equal((await fetch(base+url,{headers:{cookie:a}})).status,200);
+ store.run('UPDATE jobs SET expires=0');jobs.purge();await call(url,null,a,404);
+ store.run("UPDATE users SET customer='cus_sample' WHERE id=?",uid);
+ const event={type:'invoice.paid',data:{object:{customer:'cus_sample',id:'inv_1',created:Math.floor(Date.now()/1000),amount_paid:999,status:'paid',currency:'usd',parent:{subscription_details:{subscription:'sub_1',metadata:{account:uid,plan:'Creator',minutes:'60'}}},lines:{data:[{type:'subscription',period:{end:Math.floor(Date.now()/1000)+86400}}]}}}};
+ const payload=JSON.stringify(event);
+ const signature=require('stripe').webhooks.generateTestHeaderString({payload,secret:env.STRIPE_WEBHOOK_SECRET});
+ for(const sig of ['fake',signature,signature]){
+ const r=await fetch(base+'/stripe/webhook',{method:'POST',headers:{'Content-Type':'application/json','stripe-signature':sig},body:payload});
+ assert.equal(r.status,sig==='fake'?400:200);
+ }
+ const paid=await call('/api/me',null,a);assert.equal(paid.minutes,60);assert.equal(paid.invoices.length,1);
+ assert.equal((await call('/api/admin',null,owner)).revenue,999);
+ await call('/api/admin',{action:'backup'},owner);
+ const copy=path.join(store.copies,fs.readdirSync(store.copies)[0]);
+ const db=new (require('node:sqlite').DatabaseSync)(copy,{readOnly:true});
+ assert.equal(db.prepare('SELECT count(*) n FROM users').get().n,3);db.close();
+ await call('/api/admin',{action:'block',target:uid},owner);
+ await call('/api/me',null,a,401);
+});
+test('started minute boundaries',()=>{
+ const {cost}=require('../backend/jobs');
+ assert.deepEqual([.01,59.9,60,60.01,120,120.1].map(cost),[1,1,1,2,2,3]);
+});

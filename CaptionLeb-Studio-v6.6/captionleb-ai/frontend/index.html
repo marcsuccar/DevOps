@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CaptionLeb — Subtitle Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+<div class="brand"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Caption<span>Leb</span></div>
+<div id="workspace" hidden><a href="/">‹ Dashboard</a><span id="projectName" dir="auto"></span><a href="/#billing" id="balance">Minutes</a><button id="saveCloud" title="Save the original video and edits to your account">Save project</button></div>
+<button data-pane="project" class="secondary">Files</button>
+<button data-pane="output">Export <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></button>
+</header>
+<div id="cloudStatus" role="status"></div>
+<form id="answer" hidden><strong id="question"></strong><input id="entry" autocomplete="off" maxlength="80"><button id="accept"></button><button type="button" class="secondary" id="cancel">Cancel</button></form>
+<main>
+<section id="desk">
+<div class="line"><h2 id="filename">Video preview</h2><span id="sizeInfo" class="small"></span><button class="secondary" id="replace">Replace video</button></div>
+<div id="stage">
+<button id="drop"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><strong>Drop your video here</strong><span>MP4, MOV or WebM</span><b>Choose video</b></button>
+<input id="videoFile" type="file" accept="video/*,.mkv,.mov" hidden>
+  <div class="previewWrap">
+    <video id="video" controls controlslist="nofullscreen" playsinline></video>
+    <div id="frame"><div id="captionPreview" role="button" tabindex="0" aria-label="Pause and edit this subtitle"></div></div>
+  </div>
+</div>
+<div id="playback">
+  <canvas id="timeline" aria-label="Subtitle timeline. Click to seek."></canvas>
+  <div class="actions"><button id="playBtn" aria-label="Play or pause">▶</button><button class="secondary" aria-label="Previous subtitle" id="prev">‹ Prev</button><button class="secondary" aria-label="Next subtitle" id="next">Next ›</button><button class="secondary" id="slower">1×</button><span id="clock">00:00:00</span><button class="secondary" id="fsBtn" aria-label="Fullscreen">⛶</button></div>
+</div>
+<div class="actions generation"><button id="autoSubtitle"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3q0 9 8 10-8 1-8 9-1-8-8-9 7-1 8-10ZM19 2v6m-3-3h6"/></svg>Generate subtitles with AI</button>
+<button id="jump" data-pane="ai" class="secondary"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M6 4h5v6H6zM13 14h5v6h-5z"/></svg>AI settings</button></div>
+<div class="small" id="privacy">OpenAI receives audio for transcription and text for edits.</div>
+<progress id="meter" hidden></progress><div id="transfer" role="status"></div>
+<div id="aiStatus" role="status"></div><div id="status" role="status"></div>
+</section>
+<aside>
+<nav><button data-pane="captions">Subtitles</button><button data-pane="stylePane">Style</button><button data-pane="ai">AI</button><button data-pane="output">Export</button></nav>
+<section id="captions" class="pane">
+<div class="actions"><button id="addLine">＋ Add line</button><button class="secondary" id="importBtn">Import SRT / VTT</button><input id="srtFile" type="file" accept=".srt,.vtt,text/plain" hidden>
+<button class="secondary" id="undo" aria-label="Undo" title="Undo">↶</button><button class="secondary" id="redo" aria-label="Redo" title="Redo">↷</button></div>
+  <div class="row"><input id="search" type="search" aria-label="Search subtitles" placeholder="Search subtitles…"><button class="secondary" id="issues">Review issues</button></div>
+<div class="line"><span id="review" role="status"></span><label><input id="compactMode" type="checkbox"> Compact</label><label><input id="follow" type="checkbox" checked> Follow playback</label></div>
+<div id="empty"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM6 11h4m3 0h5M6 15h8"/></svg><strong>No subtitles yet</strong>Generate, import or add your first line.</div>
+<div id="captionList"></div>
+<div id="tip" class="small">Click a word to highlight it.</div>
+</section>
+<section class="pane" id="stylePane" hidden>
+<div id="templates" hidden><label for="brands">Brand template</label><div class="actions"><select id="brands"></select><button id="saveBrand">Save style</button></div></div>
+<h2>Subtitle style</h2>
+  <div class="grid2">
+    <div><label for="motion">Animation</label><select id="motion"><option value="none">Still</option><option value="fade">Fade</option><option value="slide">Slide up</option><option value="pop">Pop</option><option value="bounce">Bounce</option><option value="reveal">Word reveal</option><option value="karaoke">Karaoke</option></select></div>
+    <div><label for="accent">Highlight color</label><input id="accent" type="color" value="#ffcd38"></div>
+    <div><label>Font</label><select id="font"><option value="Arial">Arial</option><option value="Tahoma">Tahoma</option><option value="Georgia">Georgia</option><option value="Verdana">Verdana</option><option value="Trebuchet MS">Trebuchet MS</option><option value="Impact">Impact</option><option value="Comic Sans MS">Comic Sans</option><option value="Courier New">Courier New</option><option value="Times New Roman">Times New Roman</option><option value=" system-ui">System UI</option></select></div>
+    <div><label>Font size</label><input id="fontSize" type="range" min="16" max="100" value="38"></div>
+    <div><label>Text color</label><input id="textColor" type="color" value="#ffffff"></div>
+    <div><label>Text style</label><select id="textStyle"><option value="bold">Bold</option><option value="normal">Regular</option><option value="italic">Italic</option><option value="bold italic">Bold italic</option></select></div>
+    <div><label>Outline color</label><input id="outlineColor" type="color" value="#000000"></div>
+    <div><label>Background</label><input id="bgColor" type="color" value="#111111"></div>
+    <div><label>Background opacity</label><input id="bgOpacity" type="range" min="0" max="100" value="55"></div>
+    <div><label>Vertical position</label><input id="position" type="range" min="5" max="40" value="13"></div>
+    <div><label>Text outline</label><select id="outline"><option value="2">Strong</option><option value="1">Light</option><option value="0">None</option></select></div>
+    <div><label>Text alignment</label><select id="align"><option value="center">Center</option><option value="right">Right</option><option value="left">Left</option></select></div>
+  </div>
+</section>
+<section class="pane" id="ai" hidden><h2>AI settings</h2>
+    <div><label for="speechLanguage">Speech language</label><select id="speechLanguage"><option value="auto">Auto-detect</option><option value="ar">Arabic</option><option value="en">English</option><option value="fr">French</option><option value="es">Spanish</option><option value="de">German</option><option value="it">Italian</option><option value="tr">Turkish</option></select></div>
+  <div class="grid2" style="margin-top:12px"><label>Generation timing<select id="timing"><option value="local">Local estimate</option><option value="forced">ElevenLabs</option></select></label><label>Words per line<select id="wordsPerCue"><option>3</option><option>6</option><option selected>9</option><option>12</option></select></label></div>
+<label for="speechPrompt">Names and terms</label><textarea id="speechPrompt" rows="2" maxlength="1800" placeholder="Separate names with commas"></textarea>
+<label for="speechNotes">Instructions</label><textarea id="speechNotes" rows="4" maxlength="4000" placeholder="Keep brand names in English and remove filler words."></textarea>
+<button id="editAI">Apply edits to subtitles</button>
+<p class="small">Applies to all subtitles, including lines hidden by filters.</p>
+</section>
+<section class="pane" id="output" hidden><h2>Video</h2>
+  <label for="format">Video format</label><select id="format"><option value="mp4" selected>MP4 · burned in</option><option value="mkv">MKV · selectable subtitles</option><option value="mov">MOV · burned in</option><option value="webm">WebM · burned in</option></select>
+  <div style="margin-top:10px"><label for="outputSize">Video size</label><select id="outputSize"><option value="original">Original size</option><option value="1920x1080">1920 × 1080 (16:9)</option><option value="1280x720">1280 × 720 (16:9)</option><option value="854x480">854 × 480 (16:9)</option><option value="1080x1920">1080 × 1920 (9:16 vertical)</option><option value="720x1280">720 × 1280 (9:16 vertical)</option><option value="1080x1080">1080 × 1080 (square)</option><option value="custom">Custom size…</option></select><div id="customSize" class="row" style="margin-top:8px;display:none"><input id="customW" type="number" min="160" max="7680" value="1920" aria-label="Width"><span style="flex:0">×</span><input id="customH" type="number" min="160" max="7680" value="1080" aria-label="Height"></div></div>
+  <label for="quality">Export quality</label>
+  <select id="quality" aria-describedby="qualityHint">
+    <option value="standard">Standard · Smaller files</option>
+    <option value="high">High · Balanced</option>
+    <option value="ultra" selected>Ultra · Fine detail</option>
+    <option value="lossless">Lossless · Largest files</option>
+  </select>
+  <div id="copyQuality" hidden>Original · Stream copy</div>
+  <p id="qualityHint" class="small" role="status"></p>
+  <div class="actions"><button id="exportVideo">Export video</button></div>
+  <div id="exportStatus" class="small" style="margin-top:8px"></div>
+<h2>Subtitle files</h2><div class="actions">
+    <button class="secondary" id="exportSrt">SRT</button><button class="secondary" id="vtt">VTT</button><button class="secondary" id="ass">Styled ASS</button></div></section>
+<section class="pane" id="project" hidden><h2>Project files</h2><p id="fileProject" dir="auto" class="small"></p>
+<div class="actions"><button id="saveAs" hidden>Save as</button><button id="saveProject" class="secondary">Download project</button><button id="openBtn" class="secondary">Open project</button><button id="restore">Restore draft</button><input id="openProject" type="file" accept=".json,.cleb" hidden></div>
+<p class="small">Projects include the video, subtitles, styling, AI settings and export options. Downloads without a video use JSON.</p></section>
+<section hidden class="pane" id="wordStyle">
+<div class="line"><h2>Word style</h2><button class="secondary" data-pane="captions">Done</button></div>
+<p class="small">Choose a word to customize just that occurrence.</p>
+<div class="actions" id="styleWords" dir="auto"></div>
+<div class="styleOptions">
+<div class="line"><label for="wordSize">Size relative to subtitle</label><output id="sizeValue"></output></div>
+<input type="range" min="50" max="250" step="5" id="wordSize">
+<div class="grid2"><div><label for="wordColor">Color</label><input type="color" id="wordColor"><label><input type="checkbox" id="useColor"> Custom color</label></div>
+<div><label for="wordFormat">Format</label><select id="wordFormat"><option value="">Inherit style</option><option value="normal">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option><option value="bolditalic">Bold italic</option></select>
+<label><input type="checkbox" id="underline"> Underline</label></div></div>
+<div class="actions"><button id="applyWord">Apply to word</button><button id="clearWord" class="secondary">Reset word style</button></div>
+<div role="status" id="wordFeedback"></div>
+</div>
+</section>
+</aside></main>
+<template id="assistantTemplate">
+<section class="lineAssistant" aria-label="AI Assistant">
+<div class="line"><strong></strong><button class="dismiss" aria-label="Close AI Assistant">×</button></div>
+<div class="shortcuts">
+<button data-notes="Fix spelling and punctuation. Preserve dialect and mixed languages.">Proofread</button>
+<button data-notes="Make this line shorter without changing its meaning or language.">Shorten</button>
+<button data-notes="Rewrite in natural Lebanese Arabic. Keep names and English and French terms in their original scripts.">Lebanese Arabic</button>
+<button data-notes="Translate into natural English. Keep names unchanged.">English</button>
+</div>
+<textarea dir="auto" rows="2" maxlength="4000" aria-label="Instructions for this subtitle" placeholder="How should this line change?"></textarea>
+<div role="status"></div>
+<div class="suggestion" hidden><div class="small">Suggested subtitle</div><div dir="auto"></div></div>
+<div class="actions"><button class="generate">Preview edit</button><button class="acceptLine" hidden>Apply to this line</button><button class="secondary cancelLine">Cancel</button></div>
+</section>
+</template>
+<script src="studio.js"></script>
+<script src="precision.js"></script>
+<script src="editor.js"></script>
+<script src="connection.js"></script>
+<script src="workspace.js"></script>
+<script src="account.js"></script></body></html>

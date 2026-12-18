@@ -1,0 +1,61 @@
+CaptionLeb Studio 6.6 | Windows 10 and 11
+
+Before upgrading from 6.5
+1. Keep the original video. If edits are still on screen, export SRT and download
+   the project before closing the editor. Stop the server with Ctrl+C.
+2. Back up your entire app folder including .env and private. If DATA_DIR is
+   customized, back up that directory too. Database snapshots omit video files.
+3. Extract the update ZIP to a temporary folder. Copy its contents into the folder
+   containing your current package.json. Merge folders and replace matching files.
+   Keep the existing .env, private, node_modules and .env.example.
+   Launch from this same folder. A separate fresh installation has an empty database.
+4. Sign in with your existing account and press Ctrl+F5 in the editor.
+   If a previous project has captions but no media, select the matching original,
+   verify the captions, re-enter missing AI settings and save a new copy.
+   A field or video never stored cannot be recovered from that save.
+
+Fresh installation
+Extract the full ZIP to a short writable path such as C:\CaptionLeb.
+Use the captionleb-ai folder containing Start-CaptionLeb.cmd. Do not run inside
+the ZIP. The full ZIP includes the JavaScript dependencies. No npm install needed.
+
+Prerequisites for either installation
+* Node.js 24 LTS with npm. Select the Windows .msi for your CPU at
+  https://nodejs.org/dist/latest-v24.x/ (x64 for most Intel or AMD PCs).
+* FFmpeg full build with FFprobe, libass, H.264 (libx264), VP9, Opus and AAC.
+  In PowerShell run   winget install --id Gyan.FFmpeg --exact
+  Or extract the full build from https://www.gyan.dev/ffmpeg/builds/
+  and add the folder containing ffmpeg.exe and ffprobe.exe to your user PATH.
+* A recent Edge or Chrome. Use a font supporting your language, e.g. Arial for Arabic.
+* Allow disk space for originals, temporary processing, exports and backups.
+  STORAGE_GB in .env controls the account storage allowance (default 20 GiB).
+* Open a NEW PowerShell window. Each command should show a version.
+  node -v
+  npm.cmd -v
+  ffmpeg -version
+  ffprobe -version
+
+Start
+Double-click Start-CaptionLeb.cmd. Select 1 to use an existing account or register
+a customer. Select 2 only to create a new administrator with an unused email and
+12-200 character password. Password input is hidden. Keep the window open.
+Open http://127.0.0.1:3000/ or the address shown. Stop with Ctrl+C.
+This launcher binds to your PC only. Use account mode for saving projects.
+If dependencies are missing, extract the full package or run this in the folder
+with package.json and package-lock.json using an internet connection:
+  npm.cmd ci --ignore-scripts --no-audit --no-fund
+This command replaces node_modules. It is unnecessary for the complete ZIP.
+
+Optional online features
+First launch creates .env if absent. Edit it with Notepad and restart.
+Set OPENAI_API_KEY for AI generation and edits. Ensure your API account has
+billing and model access. Set ELEVENLABS_API_KEY only for ElevenLabs alignment.
+Both services can charge for use. Google login and Stripe payments require
+separate service setup described in README.md. Keep .env private.
+
+Check your first save
+Use a short video. Add a caption, style a word, and enter AI instructions.
+Save to your account, wait for the upload and save confirmation, then reopen
+from the dashboard. Files > Download project creates a portable .cleb backup
+with the original video when available. It contains private media and text.
+Keep separate backups of your originals. Save brand only saves the design.

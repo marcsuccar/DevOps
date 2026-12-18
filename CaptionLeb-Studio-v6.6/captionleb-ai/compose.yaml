@@ -1,0 +1,39 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      PUBLIC_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env}
+      TRUST_PROXY: "1"
+      PORT: "3000"
+      DATA_DIR: /data
+      HOST: 0.0.0.0
+      NODE_ENV: production
+    volumes:
+      - studio-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    mem_limit: 4g
+    cpus: 2
+    stop_grace_period: 60s
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [studio]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+volumes:
+  studio-data:
+  certificates:

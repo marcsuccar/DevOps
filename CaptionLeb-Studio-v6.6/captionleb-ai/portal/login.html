@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · CaptionLeb</title><link rel="stylesheet" href="/ui.css">
+<main class="login"><div class="logo">Caption<b>Leb</b></div>
+<section class="card"><h1 id="heading">Welcome back</h1><p>Sign in to edit subtitles and manage your videos.</p>
+<form id="login"><label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password · 12 characters minimum<input type="password" name="password" minlength="12" maxlength="200" required autocomplete="current-password"></label>
+<div hidden id="invite"><label>Invitation code<input name="invite"></label></div><button class="primary" id="submitBtn">Sign in</button></form>
+<button id="mode">Create an account</button>
+<a hidden class="btn" href="/auth/google" id="google">Continue with Google</a>
+<p id="message" role="status"></p></section><footer><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms of service</a></footer></main>
+<script src="login.js"></script></html>
